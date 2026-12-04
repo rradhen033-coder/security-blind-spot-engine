@@ -1,0 +1,7 @@
+asset_id,device_name,operating_system,ip_address
+A001,Laptop-01,macOS,192.168.1.10
+A002,Server-01,Linux,192.168.1.20
+A003,Laptop-02,Windows,192.168.1.30
+A004,Laptop-03,Windows,192.168.1.40
+A005,Server-02,Linux,192.168.1.50
+A006,Desktop-01,Windows,192.168.1.60
