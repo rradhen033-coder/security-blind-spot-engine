@@ -1,7 +1,7 @@
+
 import sqlite3
 from datetime import datetime
 
-# Connect to database
 connection = sqlite3.connect("security.db")
 cursor = connection.cursor()
 
@@ -9,7 +9,7 @@ cursor = connection.cursor()
 cursor.execute("SELECT asset_id, device_name, ip_address FROM assets")
 assets = cursor.fetchall()
 
-# Process each asset
+# Check every asset
 for asset in assets:
 
     asset_id = asset[0]
@@ -19,74 +19,74 @@ for asset in assets:
     risk_score = 0
     risk_reasons = []
 
-cursor.execute(
-    "SELECT COUNT(*) FROM security_logs WHERE ip_address = ?",
-    (ip_address,)
-)
-
-log_count = cursor.fetchone()[0]
-
-if log_count == 0:
-    missing_logs = True
-else:
-    missing_logs = False
-
-if missing_logs:
-    risk_score += 40 
-    risk_reasons.append("Missing security logs")
-
-    cursor.execute("""
-    SELECT timestamp, agent_status
-    FROM heartbeats
-    WHERE ip_address = ?
-    ORDER BY timestamp DESC
-    LIMIT 1
-""", (ip_address,))
-
-agent_result = cursor.fetchone()
-
-if agent_result is not None:
-
-    last_heartbeat = datetime.strptime(
-        agent_result[0], "%Y-%m-%d %H:%M:%S"
+    # Check whether security logs exist
+    cursor.execute(
+        "SELECT COUNT(*) FROM security_logs WHERE ip_address = ?",
+        (ip_address,)
     )
 
-    agent_status = agent_result[1]
+    log_count = cursor.fetchone()[0]
 
-    current_time = datetime.now()
-    time_difference = current_time - last_heartbeat
-    delay_minutes = time_difference.total_seconds() / 60
+    if log_count == 0:
+        risk_score += 40
+        risk_reasons.append("Missing security logs")
 
-    if delay_minutes > 5:
-        risk_score += 20
-        risk_reasons.append("Delayed heartbeat")
-    if agent_status == "ERROR":
-        risk_score += 30
+    # Get the latest heartbeat
+    cursor.execute("""
+        SELECT timestamp, agent_status
+        FROM heartbeats
+        WHERE ip_address = ?
+        ORDER BY timestamp DESC, heartbeat_id DESC
+        LIMIT 1
+    """, (ip_address,))
 
-if agent_result is None:
+    agent_result = cursor.fetchone()
+
+    if agent_result is None:
         risk_score += 30
         risk_reasons.append("No heartbeat received")
 
-# Calculate risk severity
-if risk_score <= 20:
-    severity = "LOW"
-elif risk_score <= 49:
-    severity = "MEDIUM"
-else:
-    severity = "HIGH"
+    else:
+        last_heartbeat = datetime.strptime(
+            agent_result[0], "%Y-%m-%d %H:%M:%S"
+        )
 
-# Display report
-print("\nDEVICE RISK REPORT")
-print("------------------")
-print("Asset ID:", asset_id)
-print("Device Name:", device_name)
-print("IP Address:", ip_address)
-print("Risk Score:", risk_score)
-print("Risk Severity:", severity)
-print("Risk Reasons:")
+        agent_status = agent_result[1]
 
-if risk_reasons:
-    for reason in risk_reasons:
-        print("-", reason)
-else:
-    print("- No risk issues detected")
+        current_time = datetime.now()
+        time_difference = current_time - last_heartbeat
+        delay_minutes = time_difference.total_seconds() / 60
+
+        if delay_minutes > 5:
+            risk_score += 20
+            risk_reasons.append("Delayed heartbeat")
+
+        if agent_status == "ERROR":
+            risk_score += 30
+            risk_reasons.append("Unhealthy monitoring agent")
+
+    # Calculate severity
+    if risk_score <= 20:
+        severity = "LOW"
+    elif risk_score <= 49:
+        severity = "MEDIUM"
+    else:
+        severity = "HIGH"
+
+    # Display device risk report
+    print("\nDEVICE RISK REPORT")
+    print("------------------")
+    print("Asset ID:", asset_id)
+    print("Device Name:", device_name)
+    print("IP Address:", ip_address)
+    print("Risk Score:", risk_score)
+    print("Risk Severity:", severity)
+    print("Risk Reasons:")
+
+    if risk_reasons:
+        for reason in risk_reasons:
+            print("-", reason)
+    else:
+        print("- No risk issues detected")
+
+connection.close()

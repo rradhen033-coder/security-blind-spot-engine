@@ -148,21 +148,36 @@ def import_assets_from_csv():
 
 
 # 7. INSERT SECURITY LOG
+
 def insert_security_log(timestamp, ip_address, event_type):
 
     connection = sqlite3.connect("security.db")
     cursor = connection.cursor()
 
+    # Check whether this log already exists
     cursor.execute("""
-        INSERT INTO security_logs
-        (timestamp, ip_address, event_type)
-        VALUES (?, ?, ?)
+        SELECT 1 FROM security_logs
+        WHERE timestamp = ?
+        AND ip_address = ?
+        AND event_type = ?
     """, (timestamp, ip_address, event_type))
 
-    connection.commit()
+    existing_log = cursor.fetchone()
+
+    if existing_log:
+        print("Duplicate log skipped!")
+    else:
+        cursor.execute("""
+            INSERT INTO security_logs
+            (timestamp, ip_address, event_type)
+            VALUES (?, ?, ?)
+        """, (timestamp, ip_address, event_type))
+
+        connection.commit()
+        print("Security log inserted successfully!")
+
     connection.close()
 
-    print("Security log inserted successfully!")
 def insert_heartbeat(timestamp, ip_address, agent_status):
 
     connection = sqlite3.connect("security.db")
