@@ -164,3 +164,18 @@ Further improvements may include real endpoint telemetry integration, stronger d
 ## Disclaimer
 
 This project uses sample data for educational and demonstration purposes. It is not a replacement for an enterprise SIEM, EDR, or security monitoring platform.
+
+
+## Dashboard Screenshots
+
+### 1. Dashboard Overview
+![Dashboard Overview](screenshots/dashboard-overview.png)
+
+### 2. Risk Summary and Asset Inventory
+![Risk Summary and Inventory](screenshots/risk-summary-and-inventory.png)
+
+### 3. Individual Risk Assessment
+![Risk Assessment Details](screenshots/risk-assessment-details.png)
+
+### 4. Failed Login Investigation
+![Failed Login Investigation](screenshots/failed-login-investigation.png)
